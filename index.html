@@ -47,7 +47,6 @@ details summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--mut
 details[open] summary{color:var(--ink)}
 #toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#2c2a27;color:#fff;padding:8px 16px;border-radius:6px;display:none;z-index:9}
 .res{font-size:12px;color:var(--mut);margin-top:4px}
-#klilBox summary{padding:8px 0}
 #klilLib{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
 .kl{display:flex;align-items:center;gap:6px;text-align:right;font:inherit;font-size:12px;line-height:1.25;padding:4px;border:1px solid #d8d2c7;border-radius:6px;background:#fff;cursor:pointer}
 .kl:hover{background:#f3f6f9;border-color:#9fb3c8}
@@ -58,6 +57,21 @@ details[open] summary{color:var(--ink)}
 #mix canvas.th{width:26px;height:34px;display:block}
 #mix tr.on td{background:#f3f8ff}
 #mix .warn{font-size:11px;margin:1px 0}
+.sec{border-bottom:1px solid var(--line)}
+.sec>summary{cursor:pointer;padding:11px 14px;font-weight:700;color:var(--mut);background:#faf8f4;list-style:none;display:flex;align-items:center;gap:8px}
+.sec>summary::before{content:"◂";font-size:11px;transition:transform .15s}
+.sec[open]>summary::before{transform:rotate(-90deg)}
+.sec[open]>summary{color:var(--ink);border-bottom:1px solid #f0ece5}
+.sec>.box{border-bottom:none;padding-top:8px}
+#genMore>summary{padding:6px 0;font-weight:600}
+.inl{min-width:0 !important;color:var(--ink) !important}
+.dz{border:2px dashed #cfc8bc;border-radius:8px;padding:14px 10px;text-align:center;color:var(--mut);background:#fdfcfa;margin-bottom:6px}
+.dz.over{border-color:var(--blue);background:#eef5ff}
+.zrow{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #e6e0d5;border-radius:6px;margin:4px 0;cursor:pointer;background:#fff}
+.zrow.on{outline:2px solid var(--blue);background:#eef5ff}
+.zrow .zn{flex:1;font-weight:600}
+#zsel{border:1px solid #e6e0d5;border-radius:6px;padding:4px 8px;margin-top:6px;background:#fcfbf8}
+.tbtn.zon{outline:2px solid var(--blue)}
 </style>
 </head>
 <body>
@@ -75,63 +89,69 @@ details[open] summary{color:var(--ink)}
 </header>
 <div id="main">
 <aside>
-  <h3>1 · גריד קומות וקירות</h3>
-  <div class="box">
+  <details class="sec" id="secBg" open><summary>שרטוט רקע (DWG / DXF)</summary><div class="box">
+    <div id="dz" class="dz">גרור לכאן קובץ <b>DWG / DXF</b><br><button class="b p" id="bgOpen" type="button">פתיחת שרטוט…</button><input id="bgIn" type="file" accept=".dwg,.dxf" hidden></div>
+    <div id="bgInfo" class="mut"></div>
+    <div class="row"><label class="inl"><input type="checkbox" id="bgShow" checked> הצג רקע</label><label class="inl"><input type="checkbox" id="gridShow" checked> הצג גריד קומות</label></div>
+    <div class="row"><label>שקיפות</label><input id="bgOp" type="range" min="0.05" max="1" step="0.05" style="flex:1"><span class="mut" id="bgOpV"></span></div>
+    <div class="row"><label>יחידות השרטוט</label><select id="bgUnit"><option value="auto">אוטומטי</option><option value="0.01">ס״מ</option><option value="0.001">מ״מ</option><option value="1">מטר</option></select></div>
+    <div class="row"><button class="b" id="bgFit" type="button">מרכז לשרטוט</button><button class="b" id="bgClear" type="button">הסר רקע</button></div>
+    <div class="row"><label class="inl"><input type="checkbox" id="bgExp"> לכלול את הרקע בייצוא DXF</label></div>
+  </div></details>
+
+  <details class="sec" id="secZones" open><summary>אזורי פריסה ידניים</summary><div class="box">
+    <div class="mut">סמן על השרטוט את המקומות שבהם תרצה פריסה: לחץ על הכפתור וגרור מלבן. אפשר כמה אזורים.</div>
+    <div class="row"><button class="b p" id="zoneAdd" type="button">+ סמן אזור פריסה</button><button class="b" id="zoneClear" type="button">נקה אזורים</button></div>
+    <div id="zoneList"></div>
+  </div></details>
+
+  <details class="sec" id="secGen" open><summary>פריסה דינמית</summary><div class="box">
+    <div class="mut" id="genScope"></div>
+    <div class="mut">סמן אילו חלונות קליל 5600 ייכנסו לפריסה. המשקל קובע בערך כמה מכל סוג.</div>
+    <div class="row"><button class="b" id="genAll" type="button">סמן הכל</button><button class="b" id="genNone" type="button">נקה סימון</button><label class="inl"><input type="checkbox" id="genDoorsG" checked> דלתות רק באזור "קרקע"</label></div>
+    <div id="mixWrap"><table id="mix"></table></div>
+    <div class="row"><button class="b p" id="genBtn" type="button">צור פריסה</button><button class="b" id="reseed" type="button">🎲 הגרלה מחדש</button><button class="b" id="genClear" type="button">נקה</button></div>
+    <div class="res" id="genRes"></div>
+    <details id="genMore"><summary>הגדרות מתקדמות</summary>
+    <div class="row"><label>מרווח בין חלונות</label><input id="genGap" type="number" step="5"> <span class="mut">ס״מ</span></div>
+    <div class="row"><label>מרחק מקירות (גריד)</label><input id="genMargin" type="number" step="5"> <span class="mut">ס״מ</span></div>
+    <div class="row"><label>מרחק מהתקרה (גריד)</label><input id="genTop" type="number" step="5"> <span class="mut">ס״מ</span></div>
+    <div class="row"><label>מקס׳ חלונות בתא (גריד)</label><input id="genPer" type="number" min="1" step="1"></div>
+    <div class="row"><label>% חלונות שנשארים ריקים</label><input id="genEmpty" type="number" min="0" max="95" step="5"></div>
+    <div class="row"><label>כמות כוללת מקס׳</label><input id="genMax" type="number" min="0" step="1"> <span class="mut">0 = ללא</span></div>
+    <div class="row"><label class="inl"><input type="checkbox" id="genSame"> אותה פריסה בכל הקומות</label></div>
+    </details>
+  </div></details>
+
+  <details class="sec" id="klilBox" open><summary>ספריית קליל באוהאוס 5600</summary><div class="box">
+    <div class="mut">לחיצה על דגם ואחר כך לחיצה על השרטוט מניחה חלון ידנית (בכל מקום). קווי מראה, חלוקות וסימוני פתיחה לפי פרטי קליל; אזהרה כשכנף חורגת ממידות/משקל מקסימליים.</div>
+    <div id="klilLib"></div>
+  </div></details>
+
+  <details class="sec" id="secProps" open><summary>הנבחר</summary><div class="box" id="props"></div></details>
+
+  <details class="sec" id="secQty"><summary>כמויות</summary><div class="box" id="qty"></div></details>
+
+  <details class="sec" id="secGrid"><summary>גריד קומות וקירות (אופציונלי)</summary><div class="box">
     <div class="row"><label>מספר קומות</label><input id="gFloors" type="number" min="1" step="1"></div>
     <div class="row"><label>גובה קומה (ס״מ)</label><input id="gH" type="number" min="100" step="5"></div>
     <div class="row"><label>קומת קרקע (ס״מ)</label><input id="gH0" type="number" min="100" step="5" placeholder="כמו כולן"></div>
     <div class="row"><label>מפתחים (ס״מ)</label><input id="gBays" class="wide" type="text" title="רוחבי המפתחים בין הקירות, משמאל לימין. אפשר לכתוב 4*600"></div>
     <div class="row"><span class="mut">לדוגמה: <span dir="ltr">600, 450, 600</span> או <span dir="ltr">4*600</span></span></div>
     <div class="row"><label>עובי קיר (ס״מ)</label><input id="gWall" type="number" min="0" step="5"></div>
-  </div>
-
-  <h3>2 · סוגי חלונות</h3>
-  <div class="box">
-    <div class="mut">לחיצה על סוג ואז לחיצה בתא בגריד מוסיפה חלון. מידות בס״מ.</div>
-    <table id="types"></table>
-    <div class="row"><button class="b" id="addType">+ סוג חלון</button></div>
-    <details id="klilBox" open><summary>ספריית קליל באוהאוס 5600</summary>
-      <div class="mut">לחיצה על דגם מוסיפה אותו לסוגים ומפעילה הצבה. קווי מראה, חלוקות וסימוני פתיחה לפי פרטי קליל; אזהרה כשכנף חורגת ממידות/משקל מקסימליים.</div>
-      <div id="klilLib"></div>
-    </details>
-  </div>
-
-  <h3>3 · חלון נבחר</h3>
-  <div class="box" id="props"></div>
-
-  <h3>4 · פריסה דינמית</h3>
-  <div class="box">
-    <div class="mut" id="genScope"></div>
-    <div class="mut">סמן אילו חלונות ייכנסו לפריסה (גם מספריית קליל). המשקל קובע כמה מכל סוג.</div>
-    <div class="row"><button class="b" id="genAll">סמן הכל</button><button class="b" id="genNone">נקה סימון</button><label style="min-width:0"><input type="checkbox" id="genDoorsG" checked> דלתות רק בקומת קרקע</label></div>
-    <div id="mixWrap"><table id="mix"></table></div>
-    <div class="row"><label>מרווח בין חלונות</label><input id="genGap" type="number" step="5"> <span class="mut">ס״מ</span></div>
-    <div class="row"><label>מרחק מקירות</label><input id="genMargin" type="number" step="5"> <span class="mut">ס״מ</span></div>
-    <div class="row"><label>מרחק מהתקרה</label><input id="genTop" type="number" step="5"> <span class="mut">ס״מ</span></div>
-    <div class="row"><label>מקס׳ חלונות בתא</label><input id="genPer" type="number" min="1" step="1"></div>
-    <div class="row"><label>% תאים ריקים</label><input id="genEmpty" type="number" min="0" max="95" step="5"></div>
-    <div class="row"><label>כמות כוללת מקס׳</label><input id="genMax" type="number" min="0" step="1"> <span class="mut">0 = ללא</span></div>
-    <div class="row"><label><input type="checkbox" id="genSame"> אותה פריסה בכל הקומות</label></div>
-    <div class="row"><button class="b p" id="genBtn">צור פריסה</button><button class="b" id="reseed">🎲 הגרלה מחדש</button><button class="b" id="genClear">נקה</button></div>
-    <div class="res" id="genRes"></div>
-  </div>
-
-  <h3>5 · כמויות</h3>
-  <div class="box" id="qty"></div>
-
-  <details id="bgBox"><summary>רקע DWG / DXF (אופציונלי)</summary><div class="box">
-    <div class="row"><button class="b" id="bgOpen">פתיחת קובץ רקע…</button><input id="bgIn" type="file" accept=".dwg,.dxf" hidden><button class="b" id="bgClear">הסרה</button></div>
-    <div id="bgInfo" class="mut"></div>
-    <div class="row"><label>שקיפות</label><input id="bgOp" type="range" min="0.05" max="1" step="0.05" style="flex:1"></div>
-    <div class="row"><label>יחידות</label><select id="bgUnit"><option value="auto">אוטומטי</option><option value="0.001">מ״מ</option><option value="0.01">ס״מ</option><option value="1">מטר</option></select></div>
-    <div class="row"><button class="b" id="bgPick">הצב פינת הגריד בלחיצה על הרקע</button></div>
+    <div class="row"><button class="b" id="bgPick" type="button">הצב פינת הגריד בלחיצה על הרקע</button></div>
     <div class="row"><label>מוצא גריד X / Y (מ׳)</label><input id="gX" type="number" step="0.01"><input id="gY" type="number" step="0.01"></div>
-    <div class="row"><label><input type="checkbox" id="bgExp"> לכלול את הרקע ב-DXF</label></div>
-    <div class="row"><a href="advanced.html" class="mut">גרסה מתקדמת (מרפסות, חיפויים)</a></div>
   </div></details>
+
+  <details class="sec" id="secTypes"><summary>סוגי חלונות כלליים A–D (אופציונלי)</summary><div class="box">
+    <div class="mut">חלונות פשוטים בלי פרופיל. לחיצה על סוג ואז לחיצה על השרטוט מוסיפה חלון. מידות בס״מ.</div>
+    <table id="types"></table>
+    <div class="row"><button class="b" id="addType" type="button">+ סוג חלון</button></div>
+  </div></details>
+  <div class="box"><a href="advanced.html" class="mut">גרסה מתקדמת (מרפסות, חיפויים)</a></div>
 </aside>
 <div id="stage"><canvas id="cv" tabindex="0"></canvas>
-<div id="hint">בחר סוג חלון ולחץ בתא · גרירה על חלון = הזזה · גרירה על שטח ריק = בחירת תאים · Del מחיקה · Ctrl+D שכפול · גלגלת זום · כפתור ימני/אמצעי הזזת תצוגה</div></div>
+<div id="hint">"+ סמן אזור פריסה" וגרירה על השרטוט · בחירת דגם מהספרייה ולחיצה = חלון ידני · גרירה = הזזה · Del מחיקה · Ctrl+D שכפול · גלגלת זום · כפתור ימני / רווח + גרירה = הזזת תצוגה</div></div>
 </div>
 </div>
 <div id="toast"></div>
